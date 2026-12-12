@@ -19,11 +19,11 @@ class PostPolicy
     }
 
     /**
-     * Published posts are public; other statuses are visible only to the author and admins.
+     * Published and recently sold posts are public; other statuses are visible only to the author and admins.
      */
     public function view(?User $user, Post $post): bool
     {
-        return $post->isPublished() || $this->manage($user, $post);
+        return $post->isPubliclyVisible() || $this->manage($user, $post);
     }
 
     /**
@@ -37,6 +37,14 @@ class PostPolicy
     public function update(User $user, Post $post): bool
     {
         return $this->manage($user, $post);
+    }
+
+    /**
+     * Seller's phone and VIN: only while the post is published (the author and admins always).
+     */
+    public function viewContacts(?User $user, Post $post): bool
+    {
+        return $post->isPublished() || $this->manage($user, $post);
     }
 
     /**

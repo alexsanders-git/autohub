@@ -210,6 +210,15 @@ class PostForm
                             ->label('Published')
                             ->dateTime()
                             ->placeholder('Not yet'),
+                        // Set by PostStatusService when the post becomes active; archived automatically after it.
+                        TextEntry::make('expires_at')
+                            ->label('Expires')
+                            ->dateTime()
+                            ->placeholder('—'),
+                        TextEntry::make('sold_at')
+                            ->label('Sold')
+                            ->dateTime()
+                            ->placeholder('—'),
                         TextEntry::make('views_count')
                             ->label('Views')
                             ->numeric(),

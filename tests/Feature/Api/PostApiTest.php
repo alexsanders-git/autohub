@@ -13,8 +13,11 @@ use App\Models\Region;
 use App\Models\User;
 use App\Models\VehicleModel;
 use App\Models\VehicleType;
+use App\Notifications\PostExpired;
+use App\Services\PostStatusService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -128,7 +131,7 @@ class PostApiTest extends TestCase
         $diesel = FuelType::factory()->create(['slug' => 'diesel']);
         $a = $this->camryPost(['fuel_type_id' => $petrol->id, 'color' => 'black']);
         $b = $this->camryPost(['fuel_type_id' => $diesel->id, 'color' => 'white']);
-        $this->camryPost(['fuel_type_id' => null]);
+        $this->camryPost(['fuel_type_id' => null, 'color' => 'white']);
 
         $this->getJson('/api/v1/posts?fuel_type=petrol,diesel')->assertJsonCount(2, 'data');
         $this->getJson('/api/v1/posts?fuel_type[]=diesel')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $b->id);
@@ -157,7 +160,11 @@ class PostApiTest extends TestCase
             ->assertJsonPath('data.title', 'Toyota Camry '.$post->year)
             ->assertJsonPath('data.model.slug', 'camry')
             ->assertJsonPath('data.drive_type.value', $post->drive_type->value)
-            ->assertJsonPath('data.seller.phone', $post->user->phone)
+            // Contacts are requested separately.
+            ->assertJsonMissingPath('data.seller.phone')
+            ->assertJsonMissingPath('data.vin')
+            ->assertJsonMissingPath('data.expires_at')
+            ->assertJsonPath('data.has_vin', $post->vin !== null)
             ->assertJsonPath('data.is_owner', false)
             ->assertJsonPath('data.views_count', 1);
 
@@ -298,5 +305,152 @@ class PostApiTest extends TestCase
         $this->getJson('/api/v1/profile/posts?status=draft')
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.status', 'draft');
+    }
+
+    public function test_phone_and_vin_are_requested_separately(): void
+    {
+        $post = $this->camryPost(['vin' => 'JTDBT4K30A1234567']);
+        $draft = Post::factory()->status(PostStatus::Draft)->create();
+
+        $this->getJson("/api/v1/posts/{$post->slug}/phone")->assertOk()->assertJsonPath('data.phone', $post->user->phone);
+        $this->getJson("/api/v1/posts/{$post->slug}/vin")->assertOk()->assertJsonPath('data.vin', 'JTDBT4K30A1234567');
+        $this->getJson("/api/v1/posts/{$draft->slug}/phone")->assertNotFound();
+
+        // The author sees the VIN and expiry date in the post itself (edit form).
+        Sanctum::actingAs($post->user);
+        $this->getJson("/api/v1/posts/{$post->slug}")
+            ->assertJsonPath('data.vin', 'JTDBT4K30A1234567')
+            ->assertJsonPath('data.expires_at', $post->expires_at->toIso8601String());
+    }
+
+    public function test_contacts_are_rate_limited(): void
+    {
+        $post = $this->camryPost();
+
+        for ($i = 0; $i < 20; $i++) {
+            $this->getJson("/api/v1/posts/{$post->slug}/phone")->assertOk();
+        }
+
+        $this->getJson("/api/v1/posts/{$post->slug}/vin")->assertTooManyRequests();
+    }
+
+    public function test_sold_post_is_shown_for_a_while_then_gone(): void
+    {
+        $post = $this->camryPost();
+        $similar = $this->camryPost();
+        Sanctum::actingAs($post->user);
+        $this->patchJson("/api/v1/posts/{$post->id}", ['status' => 'sold'])->assertOk()->assertJsonPath('data.status', 'sold');
+        $this->app['auth']->forgetGuards();
+
+        $this->getJson("/api/v1/posts/{$post->slug}")->assertOk()->assertJsonPath('data.status', 'sold');
+        $this->getJson("/api/v1/posts/{$post->slug}/phone")->assertNotFound();
+        $this->getJson('/api/v1/posts')->assertJsonCount(1, 'data');
+
+        $this->travel(config('posts.sold_visible_days') + 1)->days();
+
+        $this->getJson("/api/v1/posts/{$post->slug}")->assertGone();
+        $this->getJson("/api/v1/posts/{$post->slug}/similar")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $similar->id);
+    }
+
+    public function test_similar_posts_prefer_same_model_and_region(): void
+    {
+        $post = $this->camryPost();
+        $corolla = VehicleModel::factory()->for($this->toyota)->for($this->car, 'vehicleType')->create();
+        $otherModel = $this->camryPost(['vehicle_model_id' => $corolla->id]);
+        $otherCity = City::factory()->create();
+        $otherRegion = $this->camryPost(['region_id' => $otherCity->region_id, 'city_id' => $otherCity->id]);
+        $sameModelAndRegion = $this->camryPost();
+        Post::factory()->status(PostStatus::Draft)->create(['brand_id' => $this->toyota->id]);
+
+        $ids = collect($this->getJson("/api/v1/posts/{$post->slug}/similar")->assertOk()->json('data'))->pluck('id')->all();
+
+        $this->assertSame([$sameModelAndRegion->id, $otherRegion->id, $otherModel->id], $ids);
+    }
+
+    public function test_editing_active_post_sends_it_back_to_moderation(): void
+    {
+        config(['posts.moderation' => true]);
+        $post = $this->camryPost(['price' => 15000]);
+        Sanctum::actingAs($post->user);
+
+        // A status change alone is not an edit.
+        $this->patchJson("/api/v1/posts/{$post->id}", ['status' => 'active', 'price' => 15000])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'active');
+
+        $this->patchJson("/api/v1/posts/{$post->id}", ['price' => 14000])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'pending');
+
+        // Without moderation the post stays active.
+        config(['posts.moderation' => false]);
+        $other = $this->camryPost();
+        Sanctum::actingAs($other->user);
+        $this->patchJson("/api/v1/posts/{$other->id}", ['price' => 14000])->assertJsonPath('data.status', 'active');
+    }
+
+    public function test_author_renews_posts(): void
+    {
+        $active = $this->camryPost();
+        Sanctum::actingAs($active->user);
+
+        $this->travel(10)->days();
+        $this->postJson("/api/v1/posts/{$active->id}/renew")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.expires_at', now()->addDays(config('posts.active_days'))->toIso8601String());
+
+        $archived = Post::factory()->for($active->user)->status(PostStatus::Archived)->create();
+        $this->postJson("/api/v1/posts/{$archived->id}/renew")->assertOk()->assertJsonPath('data.status', 'active');
+
+        $draft = Post::factory()->for($active->user)->status(PostStatus::Draft)->create();
+        $this->postJson("/api/v1/posts/{$draft->id}/renew")->assertUnprocessable();
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->postJson("/api/v1/posts/{$active->id}/renew")->assertForbidden();
+    }
+
+    public function test_expired_posts_are_archived_and_authors_notified(): void
+    {
+        Notification::fake();
+        $expired = $this->camryPost();
+        $fresh = $this->camryPost();
+        $expired->forceFill(['expires_at' => now()->subMinute()])->save();
+
+        $this->artisan('posts:archive-expired')->assertSuccessful();
+
+        $this->assertSame(PostStatus::Archived, $expired->refresh()->status);
+        $this->assertSame(PostStatus::Active, $fresh->refresh()->status);
+        Notification::assertSentTo($expired->user, PostExpired::class);
+        Notification::assertNotSentTo($fresh->user, PostExpired::class);
+    }
+
+    public function test_deleted_posts_are_pruned_after_retention_period(): void
+    {
+        $old = $this->camryPost();
+        $recent = $this->camryPost();
+        $old->delete();
+        $old->forceFill(['deleted_at' => now()->subDays(config('posts.prune_deleted_after_days') + 1)])->saveQuietly();
+        $recent->delete();
+
+        $this->artisan('model:prune', ['--model' => [Post::class]])->assertSuccessful();
+
+        $this->assertModelMissing($old);
+        $this->assertSoftDeleted($recent);
+    }
+
+    public function test_sold_date_follows_status(): void
+    {
+        $post = $this->camryPost();
+        $service = app(PostStatusService::class);
+
+        $service->apply($post, PostStatus::Sold, $post->user);
+        $this->assertNotNull($post->sold_at);
+
+        $service->apply($post, PostStatus::Active, $post->user);
+        $this->assertNull($post->sold_at);
     }
 }

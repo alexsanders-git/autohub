@@ -1,0 +1,20 @@
+info:
+  name: Renew a post
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{baseUrl}}/posts/{{postId}}/renew"
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Author only. Active post: new expiry date. Archived post: published again (through moderation when it is enabled).

@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -21,29 +22,35 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * A classified ad for a vehicle.
  *
  * - title is generated from brand, model and year; slug is "<title>-<id>" and follows the title.
- * - status, published_at and views_count are not fillable: status changes go through
+ * - status, published_at, expires_at, sold_at and views_count are not fillable: status changes go through
  *   App\Services\PostStatusService, so the moderation rules apply in the admin panel and the API.
  * - user_id is fillable for the admin panel (an admin picks the author); the API sets it from the
  *   authenticated user and never takes it from the request.
+ * - Life cycle (config/posts.php): active posts are archived after expires_at, sold posts stay
+ *   reachable by link for a while, deleted posts are removed permanently later (model:prune).
  */
-#[Fillable([
-    'user_id',
-    'vehicle_type_id', 'brand_id', 'vehicle_model_id', 'body_type_id',
-    'transmission_id', 'fuel_type_id', 'condition_id', 'region_id', 'city_id',
-    'description', 'year', 'mileage', 'vin',
-    'price', 'currency', 'is_negotiable', 'is_exchange_possible',
-    'engine_power', 'engine_volume', 'emission_standard', 'drive_type', 'doors', 'color',
-])]
+#[Fillable(['user_id', ...Post::CONTENT_ATTRIBUTES])]
 class Post extends Model
 {
     /** @use HasFactory<PostFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, MassPrunable, SoftDeletes;
 
     /**
      * VIN: 17 characters, letters I, O and Q are not allowed.
      * Case-insensitive: the vin mutator stores it uppercase.
      */
     public const VIN_REGEX = '/^[A-HJ-NPR-Z0-9]{17}$/i';
+
+    /**
+     * Attributes an author edits; a change sends an active post back to moderation.
+     */
+    public const CONTENT_ATTRIBUTES = [
+        'vehicle_type_id', 'brand_id', 'vehicle_model_id', 'body_type_id',
+        'transmission_id', 'fuel_type_id', 'condition_id', 'region_id', 'city_id',
+        'description', 'year', 'mileage', 'vin',
+        'price', 'currency', 'is_negotiable', 'is_exchange_possible',
+        'engine_power', 'engine_volume', 'emission_standard', 'drive_type', 'doors', 'color',
+    ];
 
     /**
      * @var array<string, mixed>
@@ -70,6 +77,8 @@ class Post extends Model
             'is_negotiable' => 'boolean',
             'is_exchange_possible' => 'boolean',
             'published_at' => 'datetime',
+            'expires_at' => 'datetime',
+            'sold_at' => 'datetime',
             'year' => 'integer',
             'mileage' => 'integer',
             'price' => 'integer',
@@ -121,6 +130,35 @@ class Post extends Model
     public function isPublished(): bool
     {
         return $this->status === PostStatus::Active;
+    }
+
+    /**
+     * A sold post is shown by its link (marked as sold) for config('posts.sold_visible_days').
+     */
+    public function isRecentlySold(): bool
+    {
+        return $this->status === PostStatus::Sold
+            && $this->sold_at !== null
+            && $this->sold_at->isAfter(now()->subDays(config('posts.sold_visible_days')));
+    }
+
+    /**
+     * Whether anyone may open the post page.
+     */
+    public function isPubliclyVisible(): bool
+    {
+        return $this->isPublished() || $this->isRecentlySold();
+    }
+
+    /**
+     * Deleted posts are removed permanently after config('posts.prune_deleted_after_days')
+     * (php artisan model:prune, scheduled daily).
+     *
+     * @return Builder<Post>
+     */
+    public function prunable(): Builder
+    {
+        return static::onlyTrashed()->where('deleted_at', '<', now()->subDays(config('posts.prune_deleted_after_days')));
     }
 
     public function buildTitle(): string

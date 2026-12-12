@@ -54,6 +54,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Endpoints that send emails.
         RateLimiter::for('auth-emails', fn (Request $request) => Limit::perMinute(6)->by($request->ip()));
+
+        // Seller's phone and VIN on post pages: enough for people, slows down scrapers.
+        RateLimiter::for('post-contacts', fn (Request $request) => Limit::perMinute(20)->by($request->user('sanctum')?->id ?: $request->ip()));
     }
 
     /**

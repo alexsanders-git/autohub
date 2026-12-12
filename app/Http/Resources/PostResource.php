@@ -19,6 +19,8 @@ class PostResource extends JsonResource
     public function toArray(Request $request): array
     {
         $viewer = $request->user('sanctum');
+        // The author (and admins) see the private fields, e.g. for the edit form.
+        $canManage = $viewer !== null && $viewer->can('update', $this->resource);
 
         return [
             'id' => $this->id,
@@ -49,8 +51,10 @@ class PostResource extends JsonResource
              * @example 85000
              */
             'mileage' => $this->mileage,
-            /** @example JTDBT4K30A1234567 */
-            'vin' => $this->vin,
+            /** Whether the post has a VIN: show a "Show VIN" button that calls `GET /posts/{slug}/vin`. */
+            'has_vin' => $this->vin !== null,
+            /** Only for the author; others request it with `GET /posts/{slug}/vin`. */
+            'vin' => $this->when($canManage, fn () => $this->vin),
 
             'transmission' => $this->transmission ? new DictionaryItemResource($this->transmission) : null,
             'fuel_type' => $this->fuelType ? new DictionaryItemResource($this->fuelType) : null,
@@ -79,8 +83,6 @@ class PostResource extends JsonResource
                 'id' => $this->user->id,
                 /** @example Ivan */
                 'first_name' => $this->user->first_name,
-                /** @example +380501234567 */
-                'phone' => $this->user->phone,
                 /** Registration date. */
                 'member_since' => $this->user->created_at?->toIso8601String(),
             ],
@@ -90,6 +92,10 @@ class PostResource extends JsonResource
             'views_count' => $this->views_count,
             /** First publication date; null for posts that have never been published. */
             'published_at' => $this->published_at?->toIso8601String(),
+            /** Only for the author: an active post is archived after this date unless renewed. */
+            'expires_at' => $this->when($canManage, fn () => $this->expires_at?->toIso8601String()),
+            /** When the post was marked as sold. */
+            'sold_at' => $this->sold_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

@@ -1,0 +1,17 @@
+info:
+  name: Get VIN
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{baseUrl}}/posts/{{postSlug}}/vin"
+  headers:
+    - name: Accept
+      value: application/json
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Public, only for published posts (see "has_vin" on the post page). 20 requests a minute.

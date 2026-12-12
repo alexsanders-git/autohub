@@ -62,6 +62,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             ->name('posts.store');
         Route::patch('posts/{post}', [PostController::class, 'update'])->whereNumber('post')->name('posts.update');
         Route::delete('posts/{post}', [PostController::class, 'destroy'])->whereNumber('post')->name('posts.destroy');
+        Route::post('posts/{post}/renew', [PostController::class, 'renew'])->whereNumber('post')->name('posts.renew');
     });
 
     // Public dictionaries (read-only)
@@ -77,4 +78,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     // Public posts; the author also sees their unpublished post here when sending the token.
     Route::get('posts', [PostController::class, 'index'])->name('posts.index');
     Route::get('posts/{post:slug}', [PostController::class, 'show'])->name('posts.show');
+    Route::get('posts/{post:slug}/similar', [PostController::class, 'similar'])->name('posts.similar');
+    // Contacts are requested separately (on click), so they are not scraped with the post page.
+    Route::middleware('throttle:post-contacts')->group(function () {
+        Route::get('posts/{post:slug}/phone', [PostController::class, 'phone'])->name('posts.phone');
+        Route::get('posts/{post:slug}/vin', [PostController::class, 'vin'])->name('posts.vin');
+    });
 });

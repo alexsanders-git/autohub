@@ -52,6 +52,9 @@ class PostSummaryResource extends JsonResource
             'region' => new RegionResource($this->region),
             'views_count' => $this->views_count,
             'published_at' => $this->published_at?->toIso8601String(),
+            /** For "My posts": an active post is archived after this date unless renewed. */
+            'expires_at' => $this->expires_at?->toIso8601String(),
+            'sold_at' => $this->sold_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

@@ -65,13 +65,14 @@ class PostFactory extends Factory
     }
 
     /**
-     * Status and published_at are not fillable, so they are set after making.
+     * Status and life cycle dates are not fillable, so they are set after making.
      */
     public function published(): static
     {
         return $this->afterMaking(function (Post $post) {
             $post->status = PostStatus::Active;
             $post->published_at = fake()->dateTimeBetween('-30 days');
+            $post->expires_at = (clone $post->published_at)->addDays(config('posts.active_days'));
         });
     }
 
@@ -82,6 +83,8 @@ class PostFactory extends Factory
             $post->published_at = in_array($status, [PostStatus::Active, PostStatus::Sold], true)
                 ? fake()->dateTimeBetween('-30 days')
                 : null;
+            $post->expires_at = $status === PostStatus::Active ? (clone $post->published_at)->addDays(config('posts.active_days')) : null;
+            $post->sold_at = $status === PostStatus::Sold ? now()->subDays(fake()->numberBetween(1, 20)) : null;
         });
     }
 }

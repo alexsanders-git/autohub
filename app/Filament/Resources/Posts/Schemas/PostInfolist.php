@@ -55,6 +55,8 @@ class PostInfolist
                                 ->formatStateUsing(fn (Post $record) => "{$record->user->full_name} ({$record->user->email})"),
                             TextEntry::make('status')->badge(),
                             TextEntry::make('published_at')->label('Published')->dateTime()->placeholder('Not yet'),
+                            TextEntry::make('expires_at')->label('Expires')->dateTime()->placeholder('—')->visible(fn (Post $record) => $record->expires_at !== null),
+                            TextEntry::make('sold_at')->label('Sold')->dateTime()->visible(fn (Post $record) => $record->sold_at !== null),
                             TextEntry::make('views_count')->label('Views')->numeric(),
                             TextEntry::make('slug')->color('gray'),
                             TextEntry::make('deleted_at')->label('Deleted')->dateTime()->visible(fn (Post $record) => $record->trashed()),
