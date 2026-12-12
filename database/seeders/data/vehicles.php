@@ -5,9 +5,9 @@
 | Vehicle dictionaries seed data
 |--------------------------------------------------------------------------
 |
-| Vehicle types, brands and models. Edit this file to change the initial lists;
-| re-running the seeder is safe: existing rows (matched by slug) are kept as is,
-| missing ones are added.
+| Vehicle types, body types, brands, models and specifications. Edit this file
+| to change the initial lists; re-running the seeder is safe: existing rows
+| (matched by slug) are kept as is, missing ones are added in list order.
 |
 */
 
@@ -18,6 +18,28 @@ return [
         'truck' => 'Truck',
         'motorcycle' => 'Motorcycle',
     ],
+
+    // vehicle type slug => body type names
+    'body_types' => [
+        'car' => [
+            'Sedan', 'Hatchback', 'Station Wagon', 'Liftback', 'SUV', 'Crossover',
+            'Coupe', 'Convertible', 'Minivan', 'Pickup', 'Van',
+        ],
+        'truck' => [
+            'Box Truck', 'Flatbed Truck', 'Tractor Unit', 'Dump Truck', 'Refrigerated Truck',
+            'Tanker', 'Cargo Van', 'Chassis Cab', 'Tow Truck',
+        ],
+        'motorcycle' => [
+            'Sport', 'Naked', 'Touring', 'Cruiser', 'Adventure', 'Enduro',
+            'Motocross', 'Scooter', 'Chopper', 'Quad',
+        ],
+    ],
+
+    'transmissions' => ['Manual', 'Automatic', 'Robotized', 'CVT'],
+
+    'fuel_types' => ['Petrol', 'Diesel', 'Petrol/LPG', 'Hybrid', 'Plug-in Hybrid', 'Electric'],
+
+    'conditions' => ['Undamaged', 'Repaired', 'Damaged', 'Not Running', 'For Parts'],
 
     // vehicle type slug => [brand name => [model names]]
     'models' => [

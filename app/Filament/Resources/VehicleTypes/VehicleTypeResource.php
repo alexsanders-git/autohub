@@ -2,7 +2,10 @@
 
 namespace App\Filament\Resources\VehicleTypes;
 
-use App\Filament\Resources\VehicleTypes\Pages\ManageVehicleTypes;
+use App\Filament\Resources\VehicleTypes\Pages\CreateVehicleType;
+use App\Filament\Resources\VehicleTypes\Pages\EditVehicleType;
+use App\Filament\Resources\VehicleTypes\Pages\ListVehicleTypes;
+use App\Filament\Resources\VehicleTypes\RelationManagers\BodyTypesRelationManager;
 use App\Filament\Support\DeleteActions;
 use App\Filament\Support\SlugFields;
 use App\Models\VehicleType;
@@ -10,6 +13,7 @@ use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -17,7 +21,7 @@ use Filament\Tables\Table;
 use UnitEnum;
 
 /**
- * Car, truck, motorcycle. A short list, so create/edit happen in modals.
+ * Car, truck, motorcycle. Body types of a vehicle type are managed on its edit page.
  */
 class VehicleTypeResource extends Resource
 {
@@ -37,8 +41,12 @@ class VehicleTypeResource extends Resource
     {
         return $schema
             ->components([
-                SlugFields::name(),
-                SlugFields::slug()->unique(ignoreRecord: true),
+                Section::make()
+                    ->columns(2)
+                    ->schema([
+                        SlugFields::name(),
+                        SlugFields::slug()->unique(ignoreRecord: true),
+                    ]),
             ]);
     }
 
@@ -50,6 +58,9 @@ class VehicleTypeResource extends Resource
                     ->searchable(),
                 TextColumn::make('slug')
                     ->color('gray'),
+                TextColumn::make('body_types_count')
+                    ->label('Body types')
+                    ->counts('bodyTypes'),
                 TextColumn::make('models_count')
                     ->label('Models')
                     ->counts('models'),
@@ -60,7 +71,7 @@ class VehicleTypeResource extends Resource
             ->paginated(false)
             ->recordActions([
                 EditAction::make(),
-                // Refused (with a message) while the type still has models.
+                // Refused (with a message) while the type still has models or body types.
                 DeleteActions::row(),
             ])
             ->toolbarActions([
@@ -70,10 +81,19 @@ class VehicleTypeResource extends Resource
             ]);
     }
 
+    public static function getRelations(): array
+    {
+        return [
+            BodyTypesRelationManager::class,
+        ];
+    }
+
     public static function getPages(): array
     {
         return [
-            'index' => ManageVehicleTypes::route('/'),
+            'index' => ListVehicleTypes::route('/'),
+            'create' => CreateVehicleType::route('/create'),
+            'edit' => EditVehicleType::route('/{record}/edit'),
         ];
     }
 }

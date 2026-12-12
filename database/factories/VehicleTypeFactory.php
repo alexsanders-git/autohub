@@ -16,7 +16,8 @@ class VehicleTypeFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->unique()->randomElement(['Car', 'Truck', 'Motorcycle', 'Bus', 'Trailer', 'Boat', 'Camper', 'Tractor']),
+            // Random names never clash with real types ("Car", "Motorcycle") created explicitly in tests.
+            'name' => 'Type '.fake()->unique()->bothify('??##'),
         ];
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\GeneratesSlug;
+use App\Models\Concerns\HasSortOrder;
 use App\Models\Concerns\PreventsDeletionWhenInUse;
 use Database\Factories\RegionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -10,7 +12,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
 
 /**
  * State / province. Ordered manually by sort_order (drag and drop in the admin panel).
@@ -19,19 +20,10 @@ use Illuminate\Support\Str;
 class Region extends Model
 {
     /** @use HasFactory<RegionFactory> */
-    use HasFactory, PreventsDeletionWhenInUse;
+    use GeneratesSlug, HasFactory, HasSortOrder, PreventsDeletionWhenInUse;
 
     protected static function booted(): void
     {
-        static::creating(function (Region $region) {
-            $region->slug = $region->slug ?: Str::slug($region->name);
-
-            // New regions go to the end of the list.
-            if (! $region->sort_order) {
-                $region->sort_order = (int) static::max('sort_order') + 1;
-            }
-        });
-
         static::saved(fn () => static::flushApiCache());
         static::deleted(fn () => static::flushApiCache());
     }

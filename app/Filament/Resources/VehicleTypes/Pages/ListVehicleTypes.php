@@ -5,9 +5,9 @@ namespace App\Filament\Resources\VehicleTypes\Pages;
 use App\Filament\Resources\VehicleTypes\VehicleTypeResource;
 use App\Models\VehicleType;
 use Filament\Actions\CreateAction;
-use Filament\Resources\Pages\ManageRecords;
+use Filament\Resources\Pages\ListRecords;
 
-class ManageVehicleTypes extends ManageRecords
+class ListVehicleTypes extends ListRecords
 {
     protected static string $resource = VehicleTypeResource::class;
 

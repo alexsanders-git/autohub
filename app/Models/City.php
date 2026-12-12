@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\GeneratesSlug;
 use Database\Factories\CityFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Str;
 
 /**
  * The slug is unique within its region (two regions may have a city with the same name).
@@ -16,14 +16,10 @@ use Illuminate\Support\Str;
 class City extends Model
 {
     /** @use HasFactory<CityFactory> */
-    use HasFactory;
+    use GeneratesSlug, HasFactory;
 
     protected static function booted(): void
     {
-        static::creating(function (City $city) {
-            $city->slug = $city->slug ?: Str::slug($city->name);
-        });
-
         // Cities are part of the cached regions list.
         static::saved(fn () => Region::flushApiCache());
         static::deleted(fn () => Region::flushApiCache());

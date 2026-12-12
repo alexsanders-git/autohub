@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\GeneratesSlug;
+use App\Models\Concerns\HasSortOrder;
 use App\Models\Concerns\PreventsDeletionWhenInUse;
 use App\Support\DictionaryCache;
 use Database\Factories\VehicleTypeFactory;
@@ -9,7 +11,6 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Str;
 
 /**
  * Car, truck, motorcycle. Ordered manually by sort_order (drag and drop in the admin panel).
@@ -18,19 +19,10 @@ use Illuminate\Support\Str;
 class VehicleType extends Model
 {
     /** @use HasFactory<VehicleTypeFactory> */
-    use HasFactory, PreventsDeletionWhenInUse;
+    use GeneratesSlug, HasFactory, HasSortOrder, PreventsDeletionWhenInUse;
 
     protected static function booted(): void
     {
-        static::creating(function (VehicleType $type) {
-            $type->slug = $type->slug ?: Str::slug($type->name);
-
-            // New types go to the end of the list.
-            if (! $type->sort_order) {
-                $type->sort_order = (int) static::max('sort_order') + 1;
-            }
-        });
-
         static::saved(fn () => static::flushApiCache());
         static::deleted(fn () => static::flushApiCache());
     }
@@ -57,10 +49,19 @@ class VehicleType extends Model
         return $this->hasMany(VehicleModel::class);
     }
 
+    /**
+     * @return HasMany<BodyType, $this>
+     */
+    public function bodyTypes(): HasMany
+    {
+        return $this->hasMany(BodyType::class);
+    }
+
     protected function deletionBlockers(): array
     {
         return [
             'models' => 'This vehicle type still has models. Delete or move them first.',
+            'bodyTypes' => 'This vehicle type still has body types. Delete them first.',
         ];
     }
 }

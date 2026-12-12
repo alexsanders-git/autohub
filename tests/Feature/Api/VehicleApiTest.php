@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Api;
 
-use App\Filament\Resources\VehicleTypes\Pages\ManageVehicleTypes;
+use App\Filament\Resources\VehicleTypes\Pages\ListVehicleTypes;
 use App\Models\Brand;
 use App\Models\User;
 use App\Models\VehicleModel;
@@ -124,7 +124,7 @@ class VehicleApiTest extends TestCase
         $this->getJson('/api/v1/vehicle-types')->assertJsonPath('data.0.slug', 'car');
 
         $this->actingAs(User::factory()->admin()->create());
-        Livewire::test(ManageVehicleTypes::class)
+        Livewire::test(ListVehicleTypes::class)
             ->call('reorderTable', [(string) $this->motorcycle->id, (string) $this->car->id]);
 
         $this->getJson('/api/v1/vehicle-types')->assertJsonPath('data.0.slug', 'motorcycle');

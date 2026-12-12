@@ -6,9 +6,19 @@ use App\Filament\Resources\Brands\Pages\CreateBrand;
 use App\Filament\Resources\Brands\Pages\EditBrand;
 use App\Filament\Resources\Brands\Pages\ListBrands;
 use App\Filament\Resources\Brands\RelationManagers\ModelsRelationManager;
+use App\Filament\Resources\Conditions\Pages\ManageConditions;
+use App\Filament\Resources\FuelTypes\Pages\ManageFuelTypes;
+use App\Filament\Resources\Transmissions\Pages\ManageTransmissions;
 use App\Filament\Resources\VehicleModels\Pages\ManageVehicleModels;
-use App\Filament\Resources\VehicleTypes\Pages\ManageVehicleTypes;
+use App\Filament\Resources\VehicleTypes\Pages\CreateVehicleType;
+use App\Filament\Resources\VehicleTypes\Pages\EditVehicleType;
+use App\Filament\Resources\VehicleTypes\Pages\ListVehicleTypes;
+use App\Filament\Resources\VehicleTypes\RelationManagers\BodyTypesRelationManager;
+use App\Models\BodyType;
 use App\Models\Brand;
+use App\Models\Condition;
+use App\Models\FuelType;
+use App\Models\Transmission;
 use App\Models\User;
 use App\Models\VehicleModel;
 use App\Models\VehicleType;
@@ -17,8 +27,10 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class VehicleResourcesTest extends TestCase
@@ -56,44 +68,144 @@ class VehicleResourcesTest extends TestCase
 
     public function test_admin_can_create_and_edit_vehicle_type(): void
     {
-        Livewire::test(ManageVehicleTypes::class)
-            ->callAction(CreateAction::class, data: ['name' => 'Bus'])
-            ->assertHasNoActionErrors();
+        Livewire::test(CreateVehicleType::class)
+            ->fillForm(['name' => 'Bus'])
+            ->call('create')
+            ->assertHasNoFormErrors();
 
         $type = VehicleType::where('slug', 'bus')->firstOrFail();
 
-        Livewire::test(ManageVehicleTypes::class)
-            ->callTableAction(EditAction::class, $type, data: ['name' => 'Buses', 'slug' => 'buses'])
-            ->assertHasNoTableActionErrors();
+        Livewire::test(EditVehicleType::class, ['record' => $type->getRouteKey()])
+            ->fillForm(['name' => 'Buses', 'slug' => 'buses'])
+            ->call('save')
+            ->assertHasNoFormErrors();
 
         $this->assertSame('buses', $type->refresh()->slug);
+        $this->get("/admin/vehicle-types/{$type->id}/edit")->assertOk();
     }
 
     public function test_vehicle_types_can_be_reordered(): void
     {
         [$first, $second] = VehicleType::factory()->count(2)->create();
 
-        Livewire::test(ManageVehicleTypes::class)
+        Livewire::test(ListVehicleTypes::class)
             ->call('reorderTable', [(string) $second->id, (string) $first->id]);
 
         $this->assertLessThan($first->refresh()->sort_order, $second->refresh()->sort_order);
     }
 
-    public function test_vehicle_type_with_models_cannot_be_deleted(): void
+    public function test_vehicle_type_with_models_or_body_types_cannot_be_deleted(): void
     {
-        $used = VehicleType::factory()->create();
-        VehicleModel::factory()->for($used)->create();
+        $withModels = VehicleType::factory()->create();
+        VehicleModel::factory()->for($withModels)->create();
+        $withBodyTypes = VehicleType::factory()->create();
+        BodyType::factory()->for($withBodyTypes)->create();
         $empty = VehicleType::factory()->create();
 
-        Livewire::test(ManageVehicleTypes::class)
-            ->callTableAction(DeleteAction::class, $used)
+        Livewire::test(ListVehicleTypes::class)
+            ->callTableAction(DeleteAction::class, $withModels)
             ->assertNotified('This vehicle type still has models. Delete or move them first.');
 
-        Livewire::test(ManageVehicleTypes::class)
+        Livewire::test(ListVehicleTypes::class)
+            ->callTableAction(DeleteAction::class, $withBodyTypes)
+            ->assertNotified('This vehicle type still has body types. Delete them first.');
+
+        Livewire::test(ListVehicleTypes::class)
             ->callTableAction(DeleteAction::class, $empty);
 
-        $this->assertModelExists($used);
+        $this->assertModelExists($withModels);
+        $this->assertModelExists($withBodyTypes);
         $this->assertModelMissing($empty);
+    }
+
+    // Body types
+
+    public function test_body_types_relation_manager_manages_body_types_of_the_type(): void
+    {
+        $car = VehicleType::factory()->create(['name' => 'Car']);
+        $motorcycle = VehicleType::factory()->create(['name' => 'Motorcycle']);
+        $sedan = BodyType::factory()->for($car)->create(['name' => 'Sedan']);
+        $cruiser = BodyType::factory()->for($motorcycle)->create(['name' => 'Cruiser']);
+
+        $component = fn () => Livewire::test(BodyTypesRelationManager::class, [
+            'ownerRecord' => $car,
+            'pageClass' => EditVehicleType::class,
+        ]);
+
+        $component()
+            ->assertCanSeeTableRecords([$sedan])
+            ->assertCanNotSeeTableRecords([$cruiser]);
+
+        $component()
+            ->callTableAction(CreateAction::class, data: ['name' => 'Station Wagon'])
+            ->assertHasNoTableActionErrors();
+        $wagon = BodyType::where('slug', 'station-wagon')->firstOrFail();
+        // New body types go to the end of their vehicle type's list.
+        $this->assertSame($car->id, $wagon->vehicle_type_id);
+        $this->assertSame(2, $wagon->sort_order);
+
+        // The slug must be unique within the vehicle type only.
+        $component()
+            ->callTableAction(CreateAction::class, data: ['name' => 'Sedan', 'slug' => 'sedan'])
+            ->assertHasTableActionErrors(['slug' => 'unique']);
+        Livewire::test(BodyTypesRelationManager::class, ['ownerRecord' => $motorcycle, 'pageClass' => EditVehicleType::class])
+            ->callTableAction(CreateAction::class, data: ['name' => 'Sedan'])
+            ->assertHasNoTableActionErrors();
+
+        $component()->call('reorderTable', [(string) $wagon->id, (string) $sedan->id]);
+        $this->assertLessThan($sedan->refresh()->sort_order, $wagon->refresh()->sort_order);
+
+        $component()->callTableAction(DeleteAction::class, $sedan);
+        $this->assertModelMissing($sedan);
+    }
+
+    // Transmissions, fuel types, conditions
+
+    /**
+     * @return array<string, array{class-string, class-string<Model>, string}>
+     */
+    public static function orderedDictionaries(): array
+    {
+        return [
+            'transmissions' => [ManageTransmissions::class, Transmission::class, '/admin/transmissions'],
+            'fuel types' => [ManageFuelTypes::class, FuelType::class, '/admin/fuel-types'],
+            'conditions' => [ManageConditions::class, Condition::class, '/admin/conditions'],
+        ];
+    }
+
+    /**
+     * @param  class-string  $page
+     * @param  class-string<Model>  $model
+     */
+    #[DataProvider('orderedDictionaries')]
+    public function test_ordered_dictionary_crud_and_reorder(string $page, string $model, string $url): void
+    {
+        $this->get($url)->assertOk();
+
+        Livewire::test($page)
+            ->callAction(CreateAction::class, data: ['name' => 'First Item'])
+            ->assertHasNoActionErrors()
+            ->callAction(CreateAction::class, data: ['name' => 'Second Item'])
+            ->assertHasNoActionErrors();
+
+        $first = $model::where('slug', 'first-item')->firstOrFail();
+        $second = $model::where('slug', 'second-item')->firstOrFail();
+        $this->assertLessThan($second->sort_order, $first->sort_order);
+
+        Livewire::test($page)
+            ->callAction(CreateAction::class, data: ['name' => 'First Item'])
+            ->assertHasActionErrors(['slug' => 'unique']);
+
+        Livewire::test($page)
+            ->callTableAction(EditAction::class, $first, data: ['name' => 'Renamed', 'slug' => 'renamed'])
+            ->assertHasNoTableActionErrors();
+        $this->assertSame('renamed', $first->refresh()->slug);
+
+        Livewire::test($page)->call('reorderTable', [(string) $second->id, (string) $first->id]);
+        $this->assertLessThan($first->refresh()->sort_order, $second->refresh()->sort_order);
+
+        Livewire::test($page)->callTableAction(DeleteAction::class, $first);
+        $this->assertModelMissing($first);
     }
 
     // Brands
@@ -230,15 +342,23 @@ class VehicleResourcesTest extends TestCase
 
     public function test_vehicle_seeder_is_idempotent(): void
     {
+        $count = fn () => [
+            VehicleType::count(), Brand::count(), VehicleModel::count(),
+            BodyType::count(), Transmission::count(), FuelType::count(), Condition::count(),
+        ];
+
         $this->seed(VehicleSeeder::class);
-        $counts = [VehicleType::count(), Brand::count(), VehicleModel::count()];
+        $counts = $count();
 
         $this->seed(VehicleSeeder::class);
 
         $this->assertSame(3, $counts[0]);
-        $this->assertGreaterThan(0, $counts[1]);
-        $this->assertGreaterThan(0, $counts[2]);
-        $this->assertSame($counts, [VehicleType::count(), Brand::count(), VehicleModel::count()]);
+        $this->assertNotContains(0, $counts);
+        $this->assertSame($counts, $count());
+        // Seeded lists keep the order of the data file, per vehicle type for body types.
+        $this->assertSame(['manual', 'automatic', 'robotized', 'cvt'], Transmission::orderBy('sort_order')->pluck('slug')->all());
+        $car = VehicleType::where('slug', 'car')->firstOrFail();
+        $this->assertSame('sedan', $car->bodyTypes()->orderBy('sort_order')->value('slug'));
         // Brands are shared between types: BMW has both cars and motorcycles.
         $this->assertSame(2, Brand::where('slug', 'bmw')->firstOrFail()->models()->distinct()->count('vehicle_type_id'));
     }
