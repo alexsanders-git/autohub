@@ -8,6 +8,7 @@ use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Models\User;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
@@ -140,6 +141,31 @@ class UserResourceTest extends TestCase
             ->callAction(DeleteAction::class);
 
         $this->assertModelMissing($user);
+    }
+
+    public function test_admin_can_delete_user_from_the_table(): void
+    {
+        $user = User::factory()->create();
+        $user->createToken('api');
+
+        Livewire::test(ListUsers::class)
+            ->assertTableActionVisible(DeleteAction::class, $user)
+            ->assertTableActionHidden(DeleteAction::class, $this->admin)
+            ->callTableAction(DeleteAction::class, $user);
+
+        $this->assertModelMissing($user);
+        // API tokens are removed together with the user.
+        $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_id' => $user->id]);
+    }
+
+    public function test_admin_can_bulk_delete_users(): void
+    {
+        $users = User::factory()->count(2)->create();
+
+        Livewire::test(ListUsers::class)
+            ->callTableBulkAction(DeleteBulkAction::class, $users);
+
+        $users->each(fn (User $user) => $this->assertModelMissing($user));
     }
 
     public function test_view_page_shows_user(): void

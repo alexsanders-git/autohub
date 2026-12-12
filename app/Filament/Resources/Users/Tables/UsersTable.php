@@ -2,9 +2,9 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Filament\Support\DeleteActions;
 use App\Models\User;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
@@ -56,12 +56,14 @@ class UsersTable
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
+                // Asks for confirmation; hidden on the current admin's own row (UserPolicy::delete).
+                DeleteActions::row(),
             ])
             // The current admin cannot select (and bulk delete) their own account.
             ->checkIfRecordIsSelectableUsing(fn (User $record) => $record->isNot(auth()->user()))
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteActions::bulk(),
                 ]),
             ]);
     }

@@ -51,6 +51,12 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
         'is_admin' => false,
     ];
 
+    protected static function booted(): void
+    {
+        // API tokens are linked polymorphically (no foreign key), so remove them explicitly.
+        static::deleting(fn (User $user) => $user->tokens()->delete());
+    }
+
     /**
      * Only administrators may enter the Filament admin panel.
      * Without this method Filament lets any logged-in user in while APP_ENV=local.

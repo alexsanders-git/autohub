@@ -12,6 +12,9 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
+            // Reference data, needed in every environment.
+            RegionSeeder::class,
+
             // Local only (the seeder checks the environment itself).
             AdminSeeder::class,
         ]);
