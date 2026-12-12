@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
+use App\Http\Controllers\Api\V1\PostController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\RegionController;
 use App\Http\Controllers\Api\V1\SpecificationController;
@@ -53,6 +54,14 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
+        Route::get('profile/posts', [PostController::class, 'mine'])->name('profile.posts');
+
+        // Posts are changed by id: the slug changes together with the title.
+        Route::post('posts', [PostController::class, 'store'])
+            ->middleware('throttle:10,1')
+            ->name('posts.store');
+        Route::patch('posts/{post}', [PostController::class, 'update'])->whereNumber('post')->name('posts.update');
+        Route::delete('posts/{post}', [PostController::class, 'destroy'])->whereNumber('post')->name('posts.destroy');
     });
 
     // Public dictionaries (read-only)
@@ -64,4 +73,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('specifications', [SpecificationController::class, 'index'])->name('specifications.index');
     Route::get('brands', [VehicleController::class, 'brands'])->name('brands.index');
     Route::get('brands/{brand:slug}/models', [VehicleController::class, 'models'])->name('brands.models');
+
+    // Public posts; the author also sees their unpublished post here when sending the token.
+    Route::get('posts', [PostController::class, 'index'])->name('posts.index');
+    Route::get('posts/{post:slug}', [PostController::class, 'show'])->name('posts.show');
 });

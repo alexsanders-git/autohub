@@ -1,0 +1,20 @@
+info:
+  name: Delete a post
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/posts/{{postId}}"
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Author only. Returns 204; an admin can restore the post in the admin panel.

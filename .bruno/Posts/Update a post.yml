@@ -1,0 +1,35 @@
+info:
+  name: Update a post
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/posts/{{postId}}"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "price": 14900,
+        "status": "active"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.body && res.body.data) {
+          bru.setVar("postSlug", res.body.data.slug);
+        }
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Author only. Send only the fields to change. Status: draft, active, sold, archived.

@@ -1,0 +1,53 @@
+info:
+  name: Create a post
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/posts"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "vehicle_type_id": 1,
+        "brand_id": 1,
+        "vehicle_model_id": 1,
+        "body_type_id": null,
+        "condition_id": 1,
+        "region_id": 1,
+        "city_id": 1,
+        "year": 2019,
+        "mileage": 85000,
+        "vin": "JTDBT4K30A1234567",
+        "price": 15500,
+        "is_negotiable": true,
+        "engine_power": 181,
+        "engine_volume": 2494,
+        "drive_type": "front",
+        "color": "black",
+        "description": "One owner, full service history.",
+        "status": "active"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.body && res.body.data) {
+          bru.setVar("postId", res.body.data.id);
+          bru.setVar("postSlug", res.body.data.slug);
+        }
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Requires a confirmed email. Take the ids from the dictionaries (Vehicles, Locations): the model must belong
+  to the brand and vehicle type, the city to the region. "status": active (or pending with moderation) or draft.

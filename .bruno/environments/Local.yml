@@ -36,3 +36,8 @@ variables:
     value: car
   - name: brandSlug
     value: toyota
+  # Posts: set by "Create a post" (id for changes, slug for the post page)
+  - name: postId
+    value: ""
+  - name: postSlug
+    value: ""
