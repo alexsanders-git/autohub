@@ -31,3 +31,8 @@ variables:
     value: san-andreas
   - name: citySearch
     value: ""
+  # Vehicles: type slug filter (empty = all types) and brand slug for "List models of a brand"
+  - name: vehicleType
+    value: car
+  - name: brandSlug
+    value: toyota

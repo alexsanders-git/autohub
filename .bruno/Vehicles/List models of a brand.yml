@@ -1,0 +1,17 @@
+info:
+  name: List models of a brand
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{baseUrl}}/brands/{{brandSlug}}/models?vehicle_type={{vehicleType}}"
+  headers:
+    - name: Accept
+      value: application/json
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Public. Models of the brand given by "brandSlug". Leave "vehicleType" empty to get models of all types.

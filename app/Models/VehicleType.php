@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\PreventsDeletionWhenInUse;
+use App\Support\DictionaryCache;
 use Database\Factories\VehicleTypeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -29,6 +30,23 @@ class VehicleType extends Model
                 $type->sort_order = (int) static::max('sort_order') + 1;
             }
         });
+
+        static::saved(fn () => static::flushApiCache());
+        static::deleted(fn () => static::flushApiCache());
+    }
+
+    /**
+     * Cache group of the public vehicle dictionaries (types, brands, models).
+     */
+    public const API_CACHE_GROUP = 'vehicles';
+
+    /**
+     * Must be called after any change of vehicle types, brands or models, including bulk
+     * query updates that skip model events (e.g. drag-and-drop reordering in the admin panel).
+     */
+    public static function flushApiCache(): void
+    {
+        DictionaryCache::flush(self::API_CACHE_GROUP);
     }
 
     /**

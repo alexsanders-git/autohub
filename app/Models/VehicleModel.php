@@ -24,6 +24,10 @@ class VehicleModel extends Model
         static::creating(function (VehicleModel $model) {
             $model->slug = $model->slug ?: Str::slug($model->name);
         });
+
+        // Models also define which brands are listed for a vehicle type.
+        static::saved(fn () => VehicleType::flushApiCache());
+        static::deleted(fn () => VehicleType::flushApiCache());
     }
 
     /**

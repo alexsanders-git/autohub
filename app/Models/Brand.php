@@ -24,6 +24,9 @@ class Brand extends Model
         static::creating(function (Brand $brand) {
             $brand->slug = $brand->slug ?: Str::slug($brand->name);
         });
+
+        static::saved(fn () => VehicleType::flushApiCache());
+        static::deleted(fn () => VehicleType::flushApiCache());
     }
 
     /**
