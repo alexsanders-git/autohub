@@ -1,0 +1,17 @@
+info:
+  name: List regions with cities
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/regions"
+  headers:
+    - name: Accept
+      value: application/json
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Public, no token needed. All regions in display order, each with its cities.

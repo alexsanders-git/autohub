@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\RegionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -51,4 +52,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
     });
+
+    // Public dictionaries (read-only)
+    Route::get('regions', [RegionController::class, 'index'])->name('regions.index');
+    Route::get('regions/{region:slug}/cities', [RegionController::class, 'cities'])->name('regions.cities');
 });

@@ -26,3 +26,8 @@ variables:
   # New password for "Reset password"
   - name: newPassword
     value: newSecret123
+  # Locations: region slug for "List cities of a region" and an optional name filter
+  - name: regionSlug
+    value: san-andreas
+  - name: citySearch
+    value: ""

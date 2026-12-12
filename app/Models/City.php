@@ -23,6 +23,10 @@ class City extends Model
         static::creating(function (City $city) {
             $city->slug = $city->slug ?: Str::slug($city->name);
         });
+
+        // Cities are part of the cached regions list.
+        static::saved(fn () => Region::flushApiCache());
+        static::deleted(fn () => Region::flushApiCache());
     }
 
     /**
