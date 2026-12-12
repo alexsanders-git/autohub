@@ -57,9 +57,18 @@ class VehicleType extends Model
         return $this->hasMany(BodyType::class);
     }
 
+    /**
+     * @return HasMany<Post, $this>
+     */
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
+    }
+
     protected function deletionBlockers(): array
     {
         return [
+            'posts' => 'This vehicle type is used by posts.',
             'models' => 'This vehicle type still has models. Delete or move them first.',
             'bodyTypes' => 'This vehicle type still has body types. Delete them first.',
         ];

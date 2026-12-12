@@ -33,9 +33,18 @@ class Brand extends Model
         return $this->hasMany(VehicleModel::class);
     }
 
+    /**
+     * @return HasMany<Post, $this>
+     */
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
+    }
+
     protected function deletionBlockers(): array
     {
         return [
+            'posts' => 'This brand is used by posts.',
             'models' => 'This brand still has models. Delete them first.',
         ];
     }

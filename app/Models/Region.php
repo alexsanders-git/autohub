@@ -82,9 +82,18 @@ class Region extends Model
         return $this->hasMany(City::class);
     }
 
+    /**
+     * @return HasMany<Post, $this>
+     */
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
+    }
+
     protected function deletionBlockers(): array
     {
         return [
+            'posts' => 'This region is used by posts.',
             'cities' => 'This region still has cities. Delete or move them first.',
         ];
     }

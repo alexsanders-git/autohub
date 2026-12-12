@@ -2,6 +2,8 @@
 
 namespace App\Models\Concerns;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
+
 /**
  * Blocks deleting a model while related records still exist (e.g. a region with cities).
  *
@@ -29,7 +31,14 @@ trait PreventsDeletionWhenInUse
     public function deletionBlockedReason(): ?string
     {
         foreach ($this->deletionBlockers() as $relation => $reason) {
-            if ($this->{$relation}()->exists()) {
+            $query = $this->{$relation}();
+
+            // Soft-deleted rows (e.g. deleted posts) still reference this record in the database.
+            if (in_array(SoftDeletes::class, class_uses_recursive($query->getRelated()), true)) {
+                $query->withTrashed();
+            }
+
+            if ($query->exists()) {
                 return $reason;
             }
         }

@@ -16,8 +16,9 @@ class DatabaseSeeder extends Seeder
             RegionSeeder::class,
             VehicleSeeder::class,
 
-            // Local only (the seeder checks the environment itself).
+            // Local only (the seeders check the environment themselves).
             AdminSeeder::class,
+            DemoPostSeeder::class,
         ]);
     }
 }

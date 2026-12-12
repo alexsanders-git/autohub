@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Models\Concerns\GeneratesSlug;
+use App\Models\Concerns\PreventsDeletionWhenInUse;
 use Database\Factories\VehicleModelFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Vehicle model (e.g. Toyota Camry). Named VehicleModel to avoid a clash with Eloquent's Model.
@@ -17,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class VehicleModel extends Model
 {
     /** @use HasFactory<VehicleModelFactory> */
-    use GeneratesSlug, HasFactory;
+    use GeneratesSlug, HasFactory, PreventsDeletionWhenInUse;
 
     protected static function booted(): void
     {
@@ -40,5 +42,20 @@ class VehicleModel extends Model
     public function vehicleType(): BelongsTo
     {
         return $this->belongsTo(VehicleType::class);
+    }
+
+    /**
+     * @return HasMany<Post, $this>
+     */
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
+    }
+
+    protected function deletionBlockers(): array
+    {
+        return [
+            'posts' => 'This model is used by posts.',
+        ];
     }
 }

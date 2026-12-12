@@ -5,10 +5,12 @@ namespace App\Models;
 use App\Models\Concerns\FlushesApiCache;
 use App\Models\Concerns\GeneratesSlug;
 use App\Models\Concerns\HasSortOrder;
+use App\Models\Concerns\PreventsDeletionWhenInUse;
 use Database\Factories\FuelTypeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Petrol, diesel, electric, ...
@@ -17,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 class FuelType extends Model
 {
     /** @use HasFactory<FuelTypeFactory> */
-    use FlushesApiCache, GeneratesSlug, HasFactory, HasSortOrder;
+    use FlushesApiCache, GeneratesSlug, HasFactory, HasSortOrder, PreventsDeletionWhenInUse;
 
     /**
      * Part of GET /api/v1/specifications.
@@ -25,5 +27,20 @@ class FuelType extends Model
     public static function apiCacheGroup(): string
     {
         return 'specifications';
+    }
+
+    /**
+     * @return HasMany<Post, $this>
+     */
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
+    }
+
+    protected function deletionBlockers(): array
+    {
+        return [
+            'posts' => 'This fuel type is used by posts.',
+        ];
     }
 }
