@@ -1,0 +1,34 @@
+info:
+  name: Login
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/auth/login"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{email}}",
+        "password": "{{password}}",
+        "device_name": "{{deviceName}}"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.body && res.body.token) {
+          bru.setVar("token", res.body.token);
+        }
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Logs in by email and password. Unverified users can log in too (check `user.is_verified`).
+  Limited to 5 attempts per minute for the same email and IP.

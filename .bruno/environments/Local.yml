@@ -1,0 +1,28 @@
+name: Local
+variables:
+  # API base URL
+  - name: baseUrl
+    value: http://autohub.local/api/v1
+  # Test user (Register / Login / Forgot password)
+  - name: firstName
+    value: Ivan
+  - name: lastName
+    value: Petrenko
+  - name: email
+    value: ivan@example.com
+  - name: phone
+    value: "+380501234567"
+  - name: password
+    value: secret123
+  # Token name sent on login (see "device_name")
+  - name: deviceName
+    value: Bruno
+  # Paste the full "Verify Email Address" link from the email (Mailpit) here
+  - name: verifyLink
+    value: ""
+  # Paste the "token" value from the password reset link here
+  - name: resetToken
+    value: ""
+  # New password for "Reset password"
+  - name: newPassword
+    value: newSecret123

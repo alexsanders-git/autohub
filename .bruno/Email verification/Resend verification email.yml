@@ -1,0 +1,20 @@
+info:
+  name: Resend verification email
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/auth/email/resend"
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Sends a new verification link to the current user. Returns 202, or 200 if already verified.
