@@ -1,0 +1,50 @@
+info:
+  name: Update post
+  type: http
+  seq: 4
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/posts/{{postId}}"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "vehicle_type_id": {{vehicleTypeId}},
+        "brand_id": {{brandId}},
+        "vehicle_model_id": {{modelId}},
+        "body_type_id": {{bodyTypeId}},
+        "transmission_id": {{transmissionId}},
+        "fuel_type_id": {{fuelTypeId}},
+        "condition_id": {{conditionId}},
+        "region_id": {{regionId}},
+        "city_id": {{cityId}},
+        "description": "Price reduced.",
+        "year": 2018,
+        "mileage": 86000,
+        "vin": "JTNB11HK0J3000001",
+        "price": 14900,
+        "currency": "USD",
+        "is_negotiable": true,
+        "is_exchange_possible": true,
+        "engine_power": 181,
+        "engine_volume": 2494,
+        "emission_standard": "euro_6",
+        "drive_type": "front",
+        "doors": 4,
+        "color": "white",
+        "status": "active"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Full update: send all fields. Only the author or an admin.
+  Author statuses: draft, active, sold, archived. Admins may also set pending and rejected.

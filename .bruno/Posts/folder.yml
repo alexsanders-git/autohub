@@ -1,0 +1,8 @@
+info:
+  name: Posts
+  type: folder
+  seq: 5
+
+docs: |-
+  Classified ads. Reading is public; creating requires a verified email
+  (log in as seller@autohub.local / seller123 after "php artisan db:seed").

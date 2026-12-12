@@ -26,3 +26,26 @@ variables:
   # New password for "Reset password"
   - name: newPassword
     value: newSecret123
+  # Post: the id (or slug) used by Get / Update / Delete post. "Create post" sets it automatically.
+  - name: postId
+    value: ""
+  # Dictionary ids for "Create post" / "Update post" (Toyota Camry, sedan, Los Santos).
+  # Get other ids from the Dictionaries requests; they come from "php artisan db:seed".
+  - name: vehicleTypeId
+    value: "1"
+  - name: brandId
+    value: "39"
+  - name: modelId
+    value: "263"
+  - name: bodyTypeId
+    value: "1"
+  - name: transmissionId
+    value: "2"
+  - name: fuelTypeId
+    value: "4"
+  - name: conditionId
+    value: "1"
+  - name: regionId
+    value: "1"
+  - name: cityId
+    value: "1"

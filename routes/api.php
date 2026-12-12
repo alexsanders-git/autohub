@@ -3,6 +3,8 @@
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
+use App\Http\Controllers\Api\V1\DictionaryController;
+use App\Http\Controllers\Api\V1\PostController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -50,5 +52,31 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
+        Route::get('profile/posts', [PostController::class, 'mine'])->name('profile.posts');
+    });
+
+    // Posts: reading is public, creating requires a verified email,
+    // editing/deleting is allowed to the author or an admin (PostPolicy).
+    Route::get('posts', [PostController::class, 'index'])->name('posts.index');
+    Route::get('posts/{post}', [PostController::class, 'show'])->name('posts.show');
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('posts', [PostController::class, 'store'])->middleware('verified')->name('posts.store');
+        Route::put('posts/{post}', [PostController::class, 'update'])->name('posts.update');
+        Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
+    });
+
+    // Lists for form selects.
+    Route::prefix('dictionaries')->name('dictionaries.')->controller(DictionaryController::class)->group(function () {
+        Route::get('vehicle-types', 'vehicleTypes')->name('vehicle-types');
+        Route::get('vehicle-types/{vehicleType}/body-types', 'bodyTypes')->name('body-types');
+        Route::get('brands', 'brands')->name('brands');
+        Route::get('brands/{brand}/models', 'models')->name('models');
+        Route::get('transmissions', 'transmissions')->name('transmissions');
+        Route::get('fuel-types', 'fuelTypes')->name('fuel-types');
+        Route::get('conditions', 'conditions')->name('conditions');
+        Route::get('regions', 'regions')->name('regions');
+        Route::get('regions/{region}/cities', 'cities')->name('cities');
+        Route::get('attributes', 'attributes')->name('attributes');
     });
 });

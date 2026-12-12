@@ -1,0 +1,21 @@
+info:
+  name: List posts
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/posts"
+  params:
+    - name: page
+      value: "1"
+      type: query
+  headers:
+    - name: Accept
+      value: application/json
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Published posts, newest first, 20 per page.

@@ -1,0 +1,14 @@
+info:
+  name: Fuel types
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/dictionaries/fuel-types"
+  headers:
+    - name: Accept
+      value: application/json
+
+settings:
+  encodeUrl: true

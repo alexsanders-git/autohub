@@ -1,0 +1,7 @@
+info:
+  name: Dictionaries
+  type: folder
+  seq: 6
+
+docs: |-
+  Lists for the post form selects. All requests are public.
