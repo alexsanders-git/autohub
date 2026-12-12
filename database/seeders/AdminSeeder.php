@@ -27,7 +27,10 @@ class AdminSeeder extends Seeder
 
         // forceFill: is_admin is not mass assignable on purpose.
         $admin->forceFill([
-            'name' => 'Admin',
+            'first_name' => 'Admin',
+            'last_name' => 'Autohub',
+            // Placeholder: phone is required and unique.
+            'phone' => $admin->phone ?? '+10000000000',
             'password' => self::PASSWORD,
             'is_admin' => true,
             'email_verified_at' => $admin->email_verified_at ?? now(),

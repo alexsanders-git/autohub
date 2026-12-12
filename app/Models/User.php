@@ -4,24 +4,39 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasName;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['first_name', 'last_name', 'email', 'phone', 'password'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasName
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     /**
+     * International phone number in E.164 format: "+", country code, up to 15 digits.
+     */
+    public const PHONE_REGEX = '/^\+[1-9]\d{7,14}$/';
+
+    /**
+     * Separators accepted in phone input and removed before saving: "+380 (50) 123-45-67" -> "+380501234567".
+     *
+     * @var list<string>
+     */
+    public const PHONE_SEPARATORS = [' ', '-', '(', ')', '.'];
+
+    /**
      * Default attribute values for new models.
-     * "is_admin" is intentionally not fillable: it can only be set explicitly
-     * (forceFill / seeder / admin panel), never from request data.
+     * "is_admin" and "email_verified_at" are intentionally not fillable: they can only be set
+     * explicitly (forceFill / seeder / admin panel), never from request data.
      *
      * @var array<string, mixed>
      */
@@ -36,6 +51,42 @@ class User extends Authenticatable implements FilamentUser
     public function canAccessPanel(Panel $panel): bool
     {
         return $this->is_admin;
+    }
+
+    /**
+     * Name shown in the admin panel (user menu, widgets).
+     */
+    public function getFilamentName(): string
+    {
+        return $this->full_name;
+    }
+
+    /**
+     * @return Attribute<string, never>
+     */
+    protected function fullName(): Attribute
+    {
+        return Attribute::get(fn () => trim($this->first_name.' '.$this->last_name));
+    }
+
+    /**
+     * Emails are stored in lower case, so uniqueness and login do not depend on letter case.
+     *
+     * @return Attribute<string, string>
+     */
+    protected function email(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => $value === null ? null : Str::lower(trim($value)));
+    }
+
+    /**
+     * Phones are stored without separators, whatever the input looked like.
+     *
+     * @return Attribute<string, string>
+     */
+    protected function phone(): Attribute
+    {
+        return Attribute::set(fn (?string $value) => $value === null ? null : str_replace(self::PHONE_SEPARATORS, '', $value));
     }
 
     /**
