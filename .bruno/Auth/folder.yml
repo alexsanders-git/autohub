@@ -1,0 +1,9 @@
+info:
+  name: Auth
+  type: folder
+  seq: 1
+
+docs: |-
+  Registration, login and logout. Test data comes from the "Local" environment.
+  Register and Login store the token in the runtime variable `token`
+  (kept in memory only, never written to disk). Other requests use it as Bearer auth.

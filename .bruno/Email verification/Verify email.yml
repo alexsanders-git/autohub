@@ -1,0 +1,23 @@
+info:
+  name: Verify email
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{verifyLink}}"
+  headers:
+    - name: Accept
+      value: application/json
+
+settings:
+  encodeUrl: false
+
+docs: |-
+  Confirms the email. No token is needed.
+
+  1. Run Register (or Resend verification email).
+  2. Open the email in Mailpit and copy the "Verify Email Address" link.
+  3. Paste it into the `verifyLink` variable of the Local environment and send this request.
+
+  The link is valid for 15 minutes and only for the user it was sent to.

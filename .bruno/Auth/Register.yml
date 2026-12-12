@@ -1,0 +1,37 @@
+info:
+  name: Register
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/auth/register"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "first_name": "{{firstName}}",
+        "last_name": "{{lastName}}",
+        "email": "{{email}}",
+        "phone": "{{phone}}",
+        "password": "{{password}}",
+        "password_confirmation": "{{password}}"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.body && res.body.token) {
+          bru.setVar("token", res.body.token);
+        }
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Creates an account and sends a verification email (see Mailpit).
+  The new user is logged in right away with `is_verified: false`.
