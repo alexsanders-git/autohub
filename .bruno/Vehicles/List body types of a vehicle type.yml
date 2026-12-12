@@ -1,0 +1,17 @@
+info:
+  name: List body types of a vehicle type
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}/vehicle-types/{{vehicleType}}/body-types"
+  headers:
+    - name: Accept
+      value: application/json
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Public. Body types of the vehicle type given by "vehicleType" (e.g. car, motorcycle).

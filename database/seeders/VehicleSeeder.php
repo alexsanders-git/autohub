@@ -9,9 +9,9 @@ use App\Models\FuelType;
 use App\Models\Transmission;
 use App\Models\VehicleModel;
 use App\Models\VehicleType;
+use App\Support\Slug;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 /**
  * Vehicle dictionaries from database/seeders/data/vehicles.php.
@@ -33,7 +33,7 @@ class VehicleSeeder extends Seeder
         foreach ($data['body_types'] as $typeSlug => $names) {
             foreach ($names as $name) {
                 BodyType::firstOrCreate(
-                    ['vehicle_type_id' => $types[$typeSlug]->id, 'slug' => Str::slug($name)],
+                    ['vehicle_type_id' => $types[$typeSlug]->id, 'slug' => Slug::from($name)],
                     ['name' => $name],
                 );
             }
@@ -45,14 +45,14 @@ class VehicleSeeder extends Seeder
 
         foreach ($data['models'] as $typeSlug => $brands) {
             foreach ($brands as $brandName => $models) {
-                $brand = Brand::firstOrCreate(['slug' => Str::slug($brandName)], ['name' => $brandName]);
+                $brand = Brand::firstOrCreate(['slug' => Slug::from($brandName)], ['name' => $brandName]);
 
                 foreach ($models as $modelName) {
                     VehicleModel::firstOrCreate(
                         [
                             'brand_id' => $brand->id,
                             'vehicle_type_id' => $types[$typeSlug]->id,
-                            'slug' => Str::slug($modelName),
+                            'slug' => Slug::from($modelName),
                         ],
                         ['name' => $modelName],
                     );
@@ -68,7 +68,7 @@ class VehicleSeeder extends Seeder
     private function seedList(string $modelClass, array $names): void
     {
         foreach ($names as $name) {
-            $modelClass::firstOrCreate(['slug' => Str::slug($name)], ['name' => $name]);
+            $modelClass::firstOrCreate(['slug' => Slug::from($name)], ['name' => $name]);
         }
     }
 }

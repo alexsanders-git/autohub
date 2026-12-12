@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\BodyTypeResource;
 use App\Http\Resources\BrandResource;
 use App\Http\Resources\VehicleModelResource;
 use App\Http\Resources\VehicleTypeResource;
+use App\Models\BodyType;
 use App\Models\Brand;
 use App\Models\VehicleModel;
 use App\Models\VehicleType;
@@ -17,7 +19,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Read-only vehicle dictionaries, managed in the admin panel.
- * The post form loads them step by step: vehicle type -> brand -> model.
+ * The post form loads them step by step: vehicle type -> body types and brands -> models.
  */
 #[Group('Vehicles', weight: 6)]
 class VehicleController extends Controller
@@ -37,6 +39,26 @@ class VehicleController extends Controller
             ->get());
 
         return VehicleTypeResource::collection($types);
+    }
+
+    /**
+     * List body types of a vehicle type
+     *
+     * Body types of the vehicle type given by its slug (e.g. sedan, SUV for cars),
+     * in display order as set in the admin panel.
+     *
+     * @unauthenticated
+     */
+    public function bodyTypes(VehicleType $vehicleType): AnonymousResourceCollection
+    {
+        $bodyTypes = DictionaryCache::models(
+            VehicleType::API_CACHE_GROUP,
+            'body-types.'.$vehicleType->id,
+            BodyType::class,
+            fn () => $vehicleType->bodyTypes()->orderBy('sort_order')->orderBy('name')->get(),
+        );
+
+        return BodyTypeResource::collection($bodyTypes);
     }
 
     /**

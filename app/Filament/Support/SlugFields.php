@@ -2,10 +2,10 @@
 
 namespace App\Filament\Support;
 
+use App\Support\Slug;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
-use Illuminate\Support\Str;
 
 /**
  * "Name + slug" inputs shared by all dictionary forms.
@@ -24,8 +24,8 @@ class SlugFields
             ->live(onBlur: true)
             ->afterStateUpdated(function (Get $get, Set $set, ?string $old, ?string $state) {
                 // Follow the name only if the slug is empty or still matches the previous name.
-                if (blank($get('slug')) || $get('slug') === Str::slug((string) $old)) {
-                    $set('slug', Str::slug((string) $state));
+                if (blank($get('slug')) || $get('slug') === Slug::from((string) $old)) {
+                    $set('slug', Slug::from((string) $state));
                 }
             });
     }

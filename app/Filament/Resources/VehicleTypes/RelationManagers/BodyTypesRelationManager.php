@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\VehicleTypes\RelationManagers;
 
 use App\Filament\Support\DeleteActions;
+use App\Filament\Support\FlushesApiCacheOnReorder;
 use App\Filament\Support\SlugFields;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
@@ -18,6 +19,8 @@ use Illuminate\Validation\Rules\Unique;
  */
 class BodyTypesRelationManager extends RelationManager
 {
+    use FlushesApiCacheOnReorder;
+
     protected static string $relationship = 'bodyTypes';
 
     public function form(Schema $schema): Schema

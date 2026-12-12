@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\FlushesApiCache;
 use App\Models\Concerns\GeneratesSlug;
 use App\Models\Concerns\HasSortOrder;
 use Database\Factories\BodyTypeFactory;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class BodyType extends Model
 {
     /** @use HasFactory<BodyTypeFactory> */
-    use GeneratesSlug, HasFactory, HasSortOrder;
+    use FlushesApiCache, GeneratesSlug, HasFactory, HasSortOrder;
 
     protected string $sortOrderGroup = 'vehicle_type_id';
 
@@ -28,5 +29,13 @@ class BodyType extends Model
     public function vehicleType(): BelongsTo
     {
         return $this->belongsTo(VehicleType::class);
+    }
+
+    /**
+     * Body types are part of the public vehicle dictionaries.
+     */
+    public static function apiCacheGroup(): string
+    {
+        return VehicleType::API_CACHE_GROUP;
     }
 }

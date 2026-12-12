@@ -2,7 +2,7 @@
 
 namespace App\Models\Concerns;
 
-use Illuminate\Support\Str;
+use App\Support\Slug;
 
 /**
  * Fills an empty "slug" from "name" when the record is created.
@@ -13,7 +13,7 @@ trait GeneratesSlug
     public static function bootGeneratesSlug(): void
     {
         static::creating(function (self $model) {
-            $model->slug = $model->slug ?: Str::slug($model->name);
+            $model->slug = $model->slug ?: Slug::from((string) $model->name);
         });
     }
 }

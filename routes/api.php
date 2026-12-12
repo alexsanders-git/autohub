@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\RegionController;
+use App\Http\Controllers\Api\V1\SpecificationController;
 use App\Http\Controllers\Api\V1\VehicleController;
 use Illuminate\Support\Facades\Route;
 
@@ -59,6 +60,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('regions/{region:slug}/cities', [RegionController::class, 'cities'])->name('regions.cities');
 
     Route::get('vehicle-types', [VehicleController::class, 'types'])->name('vehicle-types.index');
+    Route::get('vehicle-types/{vehicleType:slug}/body-types', [VehicleController::class, 'bodyTypes'])->name('vehicle-types.body-types');
+    Route::get('specifications', [SpecificationController::class, 'index'])->name('specifications.index');
     Route::get('brands', [VehicleController::class, 'brands'])->name('brands.index');
     Route::get('brands/{brand:slug}/models', [VehicleController::class, 'models'])->name('brands.models');
 });
