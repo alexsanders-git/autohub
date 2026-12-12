@@ -1,0 +1,28 @@
+info:
+  name: Change email
+  type: http
+  seq: 4
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/profile/email"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{newEmail}}",
+        "password": "{{password}}"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Sends a confirmation link to the new address (Mailpit) and a notice to the current one.
+  The profile shows the new address in "pending_email" until it is confirmed with "Confirm new email".

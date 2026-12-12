@@ -43,6 +43,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             ->whereNumber('id')
             ->name('verification.verify');
 
+        // Link from the "confirm your new email" message; signed, no token required.
+        Route::get('email/change/{id}/{hash}', [EmailVerificationController::class, 'confirmEmailChange'])
+            ->middleware(['signed:relative', 'throttle:6,1'])
+            ->whereNumber('id')
+            ->name('email-change.confirm');
+
         // Authenticated users (verified or not)
         Route::middleware('auth:sanctum')->group(function () {
             Route::post('logout', [AuthController::class, 'logout'])->name('logout');
@@ -54,7 +60,18 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('profile', [ProfileController::class, 'show'])->name('profile.show');
+        Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::put('profile/password', [ProfileController::class, 'password'])
+            ->middleware('throttle:6,1')
+            ->name('profile.password');
+        Route::put('profile/email', [ProfileController::class, 'email'])
+            ->middleware('throttle:auth-emails')
+            ->name('profile.email');
+        Route::delete('profile', [ProfileController::class, 'destroy'])
+            ->middleware('throttle:6,1')
+            ->name('profile.destroy');
         Route::get('profile/posts', [PostController::class, 'mine'])->name('profile.posts');
+        Route::get('profile/posts/counts', [PostController::class, 'mineCounts'])->name('profile.posts.counts');
 
         // Posts are changed by id: the slug changes together with the title.
         Route::post('posts', [PostController::class, 'store'])

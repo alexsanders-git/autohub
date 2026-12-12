@@ -1,0 +1,28 @@
+info:
+  name: Update profile
+  type: http
+  seq: 2
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/profile"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "first_name": "{{firstName}}",
+        "last_name": "{{lastName}}",
+        "phone": "{{phone}}"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Name and phone; send only the fields to change. The email is changed with "Change email".

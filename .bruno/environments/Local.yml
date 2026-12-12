@@ -41,3 +41,8 @@ variables:
     value: ""
   - name: postSlug
     value: ""
+  # Profile: new address for "Change email" and the link from the confirmation email (Mailpit)
+  - name: newEmail
+    value: ivan.new@example.com
+  - name: emailChangeLink
+    value: ""

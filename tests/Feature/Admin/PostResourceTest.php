@@ -285,8 +285,13 @@ class PostResourceTest extends TestCase
         $author = User::factory()->create();
         $post = Post::factory()->for($author)->create();
 
+        // Soft delete: posts are deleted too and stay listed (with the anonymized author) under "Deleted".
         $author->delete();
+        $this->assertSoftDeleted($post);
+        $this->get("/admin/posts/{$post->id}")->assertOk()->assertSee('Deleted user');
 
+        // Permanent removal deletes the posts through the foreign key.
+        $author->forceDelete();
         $this->assertModelMissing($post);
     }
 

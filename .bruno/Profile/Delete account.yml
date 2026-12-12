@@ -1,0 +1,27 @@
+info:
+  name: Delete account
+  type: http
+  seq: 7
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/profile"
+  headers:
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "password": "{{password}}"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+
+docs: |-
+  Deletes the account with all posts and tokens; name, email and phone are erased.
+  The same email and phone can be used to register again.

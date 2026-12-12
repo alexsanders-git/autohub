@@ -250,6 +250,29 @@ class PostController extends Controller
     }
 
     /**
+     * Count my posts by status
+     *
+     * For the tabs of "My posts": the number of the user's posts in each status (deleted ones excluded).
+     */
+    public function mineCounts(Request $request): JsonResponse
+    {
+        $counts = $request->user()->posts()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $data = [];
+        foreach (PostStatus::cases() as $status) {
+            $data[$status->value] = (int) ($counts[$status->value] ?? 0);
+        }
+
+        return response()->json([
+            /** @var array{draft: int, pending: int, active: int, rejected: int, sold: int, archived: int, total: int} */
+            'data' => $data + ['total' => array_sum($data)],
+        ]);
+    }
+
+    /**
      * One view per visitor (user or IP) and post per hour; updated_at is not touched.
      */
     private function countView(Request $request, Post $post): void

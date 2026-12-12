@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Support\FrontendLink;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
@@ -12,7 +13,6 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -66,29 +66,16 @@ class AppServiceProvider extends ServiceProvider
     private function configureAuthEmails(): void
     {
         VerifyEmail::createUrlUsing(function (User $user) {
-            $minutes = (int) Config::get('auth.verification.expire', 60);
-
-            // A relative signature does not depend on the host the API is reached through.
-            $apiPath = URL::temporarySignedRoute(
-                'api.v1.auth.verification.verify',
-                now()->addMinutes($minutes),
-                ['id' => $user->getKey(), 'hash' => sha1($user->getEmailForVerification())],
-                absolute: false,
-            );
-
-            $frontendUrl = Config::get('app.frontend_url');
-
-            // Without a frontend (local development) the link hits the API directly.
-            if (blank($frontendUrl)) {
-                return url($apiPath);
-            }
+            $hash = sha1($user->getEmailForVerification());
 
             // Frontend route: /verify-email/{id}/{hash}?expires=...&signature=...
             // The frontend passes these values unchanged to GET /api/v1/auth/email/verify/{id}/{hash}.
-            $query = (string) parse_url($apiPath, PHP_URL_QUERY);
-
-            return rtrim($frontendUrl, '/').'/verify-email/'.$user->getKey().'/'
-                .sha1($user->getEmailForVerification()).'?'.$query;
+            return FrontendLink::signedRoute(
+                'api.v1.auth.verification.verify',
+                ['id' => $user->getKey(), 'hash' => $hash],
+                "/verify-email/{$user->getKey()}/{$hash}",
+                (int) Config::get('auth.verification.expire', 60),
+            );
         });
 
         ResetPassword::createUrlUsing(function (User $user, string $token) {

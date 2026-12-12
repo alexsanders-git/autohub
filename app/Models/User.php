@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -21,13 +22,17 @@ use Laravel\Sanctum\HasApiTokens;
  * Admins sign in to the Filament panel (session); regular users use the API (Sanctum tokens).
  * A user registered through the API exists right away; until the email is confirmed,
  * email_verified_at is null and routes protected by the "verified" middleware respond with 403.
+ *
+ * Deleting a user (by the user or an admin) is a soft delete: personal data is anonymized,
+ * tokens are revoked and the user's posts are deleted (removed permanently later by model:prune).
+ * The anonymized row is kept so history and statistics stay consistent.
  */
 #[Fillable(['first_name', 'last_name', 'email', 'phone', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasName, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
 
     /**
      * International phone number in E.164 format: "+", country code, up to 15 digits.
@@ -54,12 +59,36 @@ class User extends Authenticatable implements FilamentUser, HasName, MustVerifyE
 
     protected static function booted(): void
     {
-        // API tokens are linked polymorphically (no foreign key), so remove them explicitly.
-        static::deleting(fn (User $user) => $user->tokens()->delete());
+        static::deleting(function (User $user) {
+            // API tokens are linked polymorphically (no foreign key), so remove them explicitly.
+            $user->tokens()->delete();
+
+            // A force delete removes posts through the foreign key cascade.
+            if (! $user->isForceDeleting()) {
+                $user->posts()->delete();
+                $user->anonymize();
+            }
+        });
     }
 
     /**
-     * Posts of the user. Deleting the user deletes them (foreign key cascade).
+     * Replaces personal data, so the email and phone can be used for a new account.
+     */
+    public function anonymize(): void
+    {
+        $this->forceFill([
+            'first_name' => 'Deleted',
+            'last_name' => 'user',
+            'email' => 'deleted-'.$this->getKey().'@deleted.invalid',
+            'pending_email' => null,
+            'phone' => null,
+            'password' => Str::random(40),
+            'remember_token' => null,
+        ])->saveQuietly();
+    }
+
+    /**
+     * Posts of the user (see the class description for what happens on deletion).
      *
      * @return HasMany<Post, $this>
      */

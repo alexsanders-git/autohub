@@ -1,0 +1,23 @@
+info:
+  name: Confirm new email
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{emailChangeLink}}"
+  headers:
+    - name: Accept
+      value: application/json
+
+settings:
+  encodeUrl: false
+
+docs: |-
+  No token is needed.
+  
+  1. Run "Change email".
+  2. Open the email sent to the new address in Mailpit and copy the "Confirm email address" link.
+  3. Paste it into the `emailChangeLink` variable of the Local environment and send this request.
+  
+  The link is valid for 15 minutes; a newer "Change email" request makes it invalid.

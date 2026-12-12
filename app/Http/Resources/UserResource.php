@@ -21,6 +21,8 @@ class UserResource extends JsonResource
             'first_name' => $this->first_name,
             'last_name' => $this->last_name,
             'email' => $this->email,
+            /** A new email waiting for confirmation (see `PUT /profile/email`); null when there is none. */
+            'pending_email' => $this->pending_email,
             'phone' => $this->phone,
             /** Whether the user has confirmed their email address. */
             'is_verified' => $this->hasVerifiedEmail(),

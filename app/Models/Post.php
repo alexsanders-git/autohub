@@ -179,7 +179,8 @@ class Post extends Model
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        // Deleted (anonymized) authors are still shown for deleted posts in the admin panel.
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     /**

@@ -140,7 +140,7 @@ class UserResourceTest extends TestCase
         Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
             ->callAction(DeleteAction::class);
 
-        $this->assertModelMissing($user);
+        $this->assertSoftDeleted($user);
     }
 
     public function test_admin_can_delete_user_from_the_table(): void
@@ -153,7 +153,7 @@ class UserResourceTest extends TestCase
             ->assertTableActionHidden(DeleteAction::class, $this->admin)
             ->callTableAction(DeleteAction::class, $user);
 
-        $this->assertModelMissing($user);
+        $this->assertSoftDeleted($user);
         // API tokens are removed together with the user.
         $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_id' => $user->id]);
     }
@@ -165,7 +165,7 @@ class UserResourceTest extends TestCase
         Livewire::test(ListUsers::class)
             ->callTableBulkAction(DeleteBulkAction::class, $users);
 
-        $users->each(fn (User $user) => $this->assertModelMissing($user));
+        $users->each(fn (User $user) => $this->assertSoftDeleted($user));
     }
 
     public function test_view_page_shows_user(): void
